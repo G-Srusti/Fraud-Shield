@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fraud Shield | Merchant Protection</title>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root {
+  --cream:#FDF6EE;
+  --beige:#F6ECDF;
+  --green:#173D30;
+  --green2:#245542;
+  --coffee:#A9825D;
+  --brown:#70533C;
+  --text:#26372F;
+  --muted:#8A918B;
+  --white:#FFFFFF;
+  --red:#C85D55;
+  --yellow:#C58C35;
+  --border:#E9DFD2;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:Inter,Arial,sans-serif;
+  background:var(--cream);
+  color:var(--text);
+}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+
+/* AUTHENTICATION */
+#auth{
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+  background:linear-gradient(135deg,var(--green),#315C48);
+}
+.auth-card{
+  background:var(--cream);
+  width:100%;
+  max-width:430px;
+  padding:36px;
+  border-radius:20px;
+  box-shadow:0 20px 60px #0003;
+}
+.logo{
+  font-size:25px;
+  font-weight:800;
+  color:var(--green);
+  letter-spacing:1px;
+}
+.logo span{color:var(--coffee)}
+.auth-card h2{margin:28px 0 8px}
+.auth-card p{color:var(--muted);margin-bottom:22px}
+.field{margin-bottom:16px}
+.field label{
+  display:block;
+  margin-bottom:7px;
+  font-size:13px;
+  font-weight:600;
+}
+.field input,.field select{
+  width:100%;
+  padding:13px;
+  border:1px solid var(--border);
+  border-radius:9px;
+  background:white;
+  outline:none;
+}
+.field input:focus{border-color:var(--coffee)}
+.primary{
+  background:var(--green);
+  color:white;
+  border:0;
+  padding:13px 18px;
+  border-radius:9px;
+  font-weight:700;
+}
+.primary:hover{background:var(--green2)}
+.full{width:100%}
+.switch{
+  text-align:center;
+  margin-top:20px;
+  font-size:13px;
+}
+.switch a{color:var(--coffee);font-weight:bold;cursor:pointer}
+.error{color:var(--red);font-size:13px;margin:10px 0}
+
+/* APPLICATION LAYOUT */
+#app{display:none;min-height:100vh}
+.sidebar{
+  width:245px;
+  background:var(--green);
+  color:white;
+  position:fixed;
+  inset:0 auto 0 0;
+  padding:25px 16px;
+  display:flex;
+  flex-direction:column;
+  z-index:10;
+}
+.sidebar .logo{color:white;padding:5px 12px 28px}
+.sidebar .logo span{color:#D8B58E}
+.side-label{
+  color:#B7C9BD;
+  font-size:10px;
+  letter-spacing:2px;
+  padding:12px;
+}
+.nav{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  width:100%;
+  border:0;
+  background:transparent;
+  color:#DCE8DF;
+  padding:13px;
+  border-radius:9px;
+  text-align:left;
+  margin-bottom:5px;
+  font-size:14px;
+}
+.nav:hover,.nav.active{
+  background:#FFFFFF1C;
+  color:white;
+}
+.nav .symbol{width:23px;text-align:center;font-size:17px}
+.sidebar-bottom{margin-top:auto}
+.main{margin-left:245px;min-height:100vh}
+.topbar{
+  background:#fff;
+  padding:18px 30px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  border-bottom:1px solid var(--border);
+  position:sticky;
+  top:0;
+  z-index:5;
+}
+.topbar small{color:var(--muted)}
+.user{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-size:13px;
+  font-weight:bold;
+}
+.avatar{
+  background:var(--beige);
+  color:var(--green);
+  width:36px;height:36px;
+  border-radius:50%;
+  display:grid;place-items:center;
+}
+.content{padding:30px;max-width:1500px;margin:auto}
+.page-title{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:15px;
+  margin-bottom:25px;
+}
+.page-title h1{font-size:25px}
+.page-title p{color:var(--muted);font-size:13px;margin-top:6px}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:17px;
+  margin-bottom:25px;
+}
+.card{
+  background:white;
+  border:1px solid var(--border);
+  padding:21px;
+  border-radius:13px;
+}
+.stat-label{font-size:12px;color:var(--muted)}
+.stat-value{font-size:27px;font-weight:800;margin:12px 0 7px}
+.stat-note{font-size:11px;color:var(--muted)}
+.stat-icon{
+  width:39px;height:39px;border-radius:10px;
+  background:var(--beige);
+  display:grid;place-items:center;
+  font-size:19px;
+}
+.section-title{
+  font-size:16px;
+  font-weight:750;
+  margin-bottom:18px;
+}
+.two{
+  display:grid;
+  grid-template-columns:1.5fr 1fr;
+  gap:18px;
+  margin-bottom:22px;
+}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th{
+  background:#FAF6F0;
+  color:var(--muted);
+  text-align:left;
+  font-size:11px;
+  padding:13px;
+}
+td{
+  border-bottom:1px solid #F0EAE2;
+  padding:14px 13px;
+  font-size:12px;
+}
+.status{
+  display:inline-block;
+  padding:6px 10px;
+  border-radius:30px;
+  font-size:10px;
+  font-weight:700;
+}
+.status.confirmed{background:#E3F3E8;color:#267343}
+.status.suspicious{background:#FFF0D7;color:#A36A18}
+.status.unverified{background:#FBE5E2;color:#B74D43}
+.status.pending{background:#EEEAF8;color:#69539B}
+.muted{color:var(--muted)}
+.action{
+  padding:8px 12px;
+  border:1px solid var(--border);
+  background:white;
+  border-radius:7px;
+  font-size:12px;
+}
+.action:hover{background:var(--beige)}
+.upload{
+  border:2px dashed #CDB69A;
+  border-radius:13px;
+  background:#FCF8F2;
+  padding:38px 20px;
+  text-align:center;
+  cursor:pointer;
+}
+.upload:hover{background:var(--beige)}
+.upload-icon{font-size:35px;margin-bottom:10px}
+.upload p{font-size:13px;color:var(--muted);margin:8px}
+.result{
+  margin-top:20px;
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:20px;
+  background:white;
+}
+.result-row{
+  display:flex;
+  justify-content:space-between;
+  gap:15px;
+  padding:12px 0;
+  border-bottom:1px solid var(--border);
+  font-size:13px;
+}
+.alert-item{
+  padding:16px;
+  border:1px solid var(--border);
+  border-left:4px solid var(--yellow);
+  border-radius:9px;
+  background:white;
+  margin-bottom:12px;
+}
+.alert-item h4{font-size:14px;margin-bottom:6px}
+.alert-item p{font-size:12px;color:var(--muted)}
+.chart-box{height:260px;position:relative}
+.empty{
+  text-align:center;
+  color:var(--muted);
+  padding:35px 10px;
+  font-size:13px;
+}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.settings-card{margin-bottom:18px}
+.toast{
+  position:fixed;
+  right:20px;bottom:20px;
+  background:var(--green);color:white;
+  padding:14px 20px;border-radius:9px;
+  z-index:100;font-size:13px;
+  box-shadow:0 5px 20px #0002;
+}
+.menu-btn{display:none;border:0;background:none;font-size:22px}
+@media(max-width:1000px){
+  .grid{grid-template-columns:repeat(2,1fr)}
+  .two{grid-template-columns:1fr}
+}
+@media(max-width:700px){
+  .sidebar{transform:translateX(-100%);transition:.25s}
+  .sidebar.open{transform:translateX(0)}
+  .main{margin-left:0}
+  .menu-btn{display:block}
+  .content{padding:19px}
+  .topbar{padding:14px 18px}
+  .page-title h1{font-size:21px}
+  .grid{gap:10px}
+  .card{padding:15px}
+  .stat-value{font-size:22px}
+  .form-row{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN AND REGISTRATION -->
+<section id="auth">
+  <div class="auth-card">
+    <div class="logo">🛡️ FRAUD <span>SHIELD</span></div>
+    <div id="loginForm">
+      <h2>Welcome Back!</h2>
+      <p>Sign in to your merchant security account.</p>
+      <div class="field">
+        <label>Email Address</label>
+        <input id="loginEmail" type="email" placeholder="merchant@example.com">
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input id="loginPassword" type="password" placeholder="Enter password">
+      </div>
+      <div class="error" id="loginError"></div>
+      <button class="primary full" onclick="login()">Login to Dashboard</button>
+      <div class="switch">New merchant? <a onclick="showRegister()">Create Account</a></div>
+    </div>
+    <div id="registerForm" class="hidden">
+      <h2>Create Merchant Account</h2>
+      <p>Start protecting your business payments.</p>
+      <div class="field"><label>Business Name</label><input id="regBusiness" placeholder="Your business name"></div>
+      <div class="field"><label>Email Address</label><input id="regEmail" type="email" placeholder="you@example.com"></div>
+      <div class="field"><label>UPI ID</label><input id="regUpi" placeholder="merchant@upi"></div>
+      <div class="field"><label>Password</label><input id="regPassword" type="password" minlength="6" placeholder="Minimum 6 characters"></div>
+      <div class="error" id="registerError"></div>
+      <button class="primary full" onclick="register()">Create Account</button>
+      <div class="switch">Already registered? <a onclick="showLogin()">Login</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- MAIN APPLICATION -->
+<div id="app">
+<aside class="sidebar" id="sidebar">
+  <div class="logo">🛡️ FRAUD <span>SHIELD</span></div>
+  <div class="side-label">MERCHANT SECURITY</div>
+  <button class="nav active" data-page="overview"><span class="symbol">▦</span>Overview</button>
+  <button class="nav" data-page="verify"><span class="symbol">◈</span>Verify Payment</button>
+  <button class="nav" data-page="transactions"><span class="symbol">↔</span>Transactions</button>
+  <button class="nav" data-page="alerts"><span class="symbol">♧</span>Fraud Alerts</button>
+  <button class="nav" data-page="evidence"><span class="symbol">▣</span>Evidence Vault</button>
+  <button class="nav" data-page="analytics"><span class="symbol">▥</span>Analytics</button>
+  <div class="side-label">PREFERENCES</div>
+  <button class="nav" data-page="settings"><span class="symbol">⚙</span>Settings</button>
+  <div class="sidebar-bottom">
+    <button class="nav" onclick="logout()"><span class="symbol">⇥</span>Logout</button>
+  </div>
+</aside>
+
+<main class="main">
+<header class="topbar">
+  <div style="display:flex;align-items:center;gap:14px">
+    <button class="menu-btn" onclick="toggleMenu()">☰</button>
+    <div><b id="topTitle">Overview</b><br><small>Merchant Protection Centre</small></div>
+  </div>
+  <div class="user"><div class="avatar" id="avatar">M</div><span id="userName">Merchant</span></div>
+</header>
+<div class="content" id="pageContent"></div>
+</main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const read = key => {
+  try { return JSON.parse(localStorage.getItem(key) || "[]"); }
+  catch { return []; }
+};
+const write = (key,value) => localStorage.setItem(key,JSON.stringify(value));
+
+let merchant = null;
+let transactions = [];
+let currentPage = "overview";
+let selectedFile = null;
+let chartInstances = [];
+
+function showRegister(){
+  $("loginForm").classList.add("hidden");
+  $("registerForm").classList.remove("hidden");
+}
+function showLogin(){
+  $("registerForm").classList.add("hidden");
+  $("loginForm").classList.remove("hidden");
+}
+function register(){
+  const business=$("regBusiness").value.trim();
+  const email=$("regEmail").value.trim().toLowerCase();
+  const upi=$("regUpi").value.trim().toLowerCase();
+  const password=$("regPassword").value;
+
+  if(!business||!email||!upi||password.length<6){
+    $("registerError").textContent="Enter all details and use at least 6 password characters.";
+    return;
+  }
+  if(!/^[^@\s]+@[^@\s]+$/.test(email)||!upi.includes("@")){
+    $("registerError").textContent="Enter a valid email address and UPI ID.";
+    return;
+  }
+  const users=read("fs_users");
+  if(users.some(u=>u.email===email)){
+    $("registerError").textContent="This email is already registered.";
+    return;
+  }
+  users.push({business,email,upi,password});
+  write("fs_users",users);
+  toast("Account created! Please log in.");
+  showLogin();
+}
+function login(){
+  const email=$("loginEmail").value.trim().toLowerCase();
+  const password=$("loginPassword").value;
+  const user=read("fs_users").find(u=>u.email===email&&u.password===password);
+  if(!user){
+    $("loginError").textContent="Incorrect email or password.";
+    return;
+  }
+  merchant=user;
+  localStorage.setItem("fs_session",email);
+  startApp();
+}
+function startApp(){
+  $("auth").style.display="none";
+  $("app").style.display="block";
+  $("userName").textContent=merchant.business;
+  $("avatar").textContent=merchant.business.charAt(0).toUpperCase();
+  transactions=read("fs_tx_"+merchant.email);
+  navigate("overview");
+}
+function logout(){
+  localStorage.removeItem("fs_session");
+  merchant=null;
+  $("app").style.display="none";
+  $("auth").style.display="flex";
+  showLogin();
+}
+function toggleMenu(){$("sidebar").classList.toggle("open")}
+function toast(message){
+  const el=document.createElement("div");
+  el.className="toast";
+  el.textContent=message;
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(),3000);
+}
+function saveTransactions(){
+  write("fs_tx_"+merchant.email,transactions);
+}
+function navigate(page){
+  currentPage=page;
+  $("sidebar").classList.remove("open");
+  document.querySelectorAll(".nav[data-page]").forEach(b=>{
+    b.classList.toggle("active",b.dataset.page===page);
+  });
+  const titles={
+    overview:"Overview",verify:"Verify Payment",transactions:"Transactions",
+    alerts:"Fraud Alerts",evidence:"Evidence Vault",
+    analytics:"Analytics",settings:"Settings"
+  };
+  $("topTitle").textContent=titles[page];
+  chartInstances.forEach(c=>c.destroy());
+  chartInstances=[];
+  const pages={
+    overview:overviewPage,
+    verify:verifyPage,
+    transactions:transactionsPage,
+    alerts:alertsPage,
+    evidence:evidencePage,
+    analytics:analyticsPage,
+    settings:settingsPage
+  };
+  $("pageContent").innerHTML=pages[page]();
+  if(page==="overview")renderOverviewCharts();
+  if(page==="analytics")renderAnalyticsCharts();
+}
+document.querySelectorAll(".nav[data-page]").forEach(b=>{
+  b.addEventListener("click",()=>navigate(b.dataset.page));
+});
+
+function stat(label,value,icon,note){
+ return `<div class="card">
+ <div style="display:flex;justify-content:space-between">
+ <span class="stat-label">${label}</span><span class="stat-icon">${icon}</span></div>
+ <div class="stat-value">${value}</div><div class="stat-note">${note}</div></div>`;
+}
+function badge(status){
+ const classes={Confirmed:"confirmed",Suspicious:"suspicious",Unverified:"unverified",Pending:"pending"};
+ return `<span class="status ${classes[status]||"pending"}">${status}</span>`;
+}
+function overviewPage(){
+ const confirmed=transactions.filter(t=>t.status==="Confirmed").length;
+ const suspicious=transactions.filter(t=>t.status==="Suspicious").length;
+ const unverified=transactions.filter(t=>t.status==="Unverified").length;
+ const amount=transactions.filter(t=>t.status==="Confirmed").reduce((s,t)=>s+t.amount,0);
+ return `
+ <div class="page-title"><div><h1>Welcome, ${escapeHTML(merchant.business)} 👋</h1>
+ <p>Here is your merchant security overview.</p></div>
+ <button class="primary" onclick="navigate('verify')">+ Verify Payment</button></div>
+ <div class="grid">
+ ${stat("Total Submissions",transactions.length,"▤","All uploaded proofs")}
+ ${stat("Confirmed Payments",confirmed,"✓","Trusted payment records")}
+ ${stat("Suspicious Payments",suspicious,"⚠","Flagged submissions")}
+ ${stat("Confirmed Amount","₹"+amount.toFixed(2),"₹","Provider-confirmed amount")}
+ </div>
+ <div class="two">
+ <div class="card"><div class="section-title">Payment Activity</div>
+ <div class="chart-box"><canvas id="overviewChart"></canvas></div></div>
+ <div class="card"><div class="section-title">Verification Distribution</div>
+ <div class="chart-box"><canvas id="distributionChart"></canvas></div>
+ <p class="stat-note" style="margin-top:10px">Unverified: ${unverified}</p></div>
+ </div>
+ <div class="card"><div class="section-title">Recent Transactions</div>
+ ${transactionTable(transactions.slice().reverse().slice(0,5))}</div>`;
+}
+function renderOverviewCharts(){
+ const days=lastSevenDays();
+ const amounts=days.map(d=>transactions.filter(t=>t.date.slice(0,10)===d).length);
+ const ctx=$("overviewChart");
+ chartInstances.push(new Chart(ctx,{type:"line",data:{
+ labels:days.map(d=>d.slice(5)),datasets:[{label:"Submissions",data:amounts,
+ borderColor:"#245542",backgroundColor:"#24554222",fill:true,tension:.35}]},
+ options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}}));
+ const counts=["Confirmed","Suspicious","Unverified"].map(s=>transactions.filter(t=>t.status===s).length);
+ chartInstances.push(new Chart($("distributionChart"),{type:"doughnut",data:{
+ labels:["Confirmed","Suspicious","Unverified"],datasets:[{data:counts,
+ backgroundColor:["#478A5D","#D6A34F","#C85D55"],borderWidth:0}]},
+ options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom"}}}}));
+}
+function lastSevenDays(){
+ const out=[];
+ for(let i=6;i>=0;i--){
+ const d=new Date();d.setDate(d.getDate()-i);
+ out.push(d.toISOString().slice(0,10));
+ }
+ return out;
+}
+function transactionTable(items){
+ if(!items.length)return `<div class="empty">No transaction records yet. Start by verifying a payment proof.</div>`;
+ return `<div class="table-wrap"><table><thead><tr>
+ <th>Reference</th><th>Amount</th><th>Date</th><th>Risk</th><th>Status</th>
+ </tr></thead><tbody>${items.map(t=>`<tr>
+ <td>${escapeHTML(t.id)}</td><td>₹${t.amount.toFixed(2)}</td>
+ <td>${new Date(t.created).toLocaleString()}</td>
+ <td>${t.risk}/100</td><td>${badge(t.status)}</td></tr>`).join("")}</tbody></table></div>`;
+}
+function verifyPage(){
+ return `<div class="page-title"><div><h1>Verify Payment</h1>
+ <p>Upload a payment screenshot for automated evidence analysis.</p></div></div>
+ <div class="two">
+ <div class="card">
+ <div class="section-title">Payment Details</div>
+ <div class="field"><label>Expected Amount (₹)</label>
+ <input id="expectedAmount" type="number" min="0.01" step="0.01" placeholder="Enter expected amount"></div>
+ <div class="field"><label>Expected Receiver UPI ID</label>
+ <input id="expectedUpi" value="${escapeHTML(merchant.upi)}"></div>
+ <div class="field"><label>Payment Screenshot</label>
+ <label class="upload" for="proofFile" style="display:block">
+ <div class="upload-icon">📤</div><b>Upload Payment Screenshot</b>
+ <p>PNG, JPG or JPEG</p><p id="fileName">Click to browse files</p>
+ </label>
+ <input id="proofFile" type="file" accept="image/png,image/jpeg,image/webp" hidden onchange="selectProof(this)">
+ </div>
+ <button class="primary full" id="analyzeBtn" onclick="analyzeProof()">Analyze Payment Proof</button>
+ <p class="stat-note" style="margin-top:12px">Analysis identifies suspicious indicators; it does not independently confirm receipt of money.</p>
+ </div>
+ <div class="card"><div class="section-title">How Verification Works</div>
+ <div class="result-row"><b>01. Upload</b><span>Submit proof</span></div>
+ <div class="result-row"><b>02. Extract</b><span>OCR analysis</span></div>
+ <div class="result-row"><b>03. Compare</b><span>Amount and UPI</span></div>
+ <div class="result-row"><b>04. Detect</b><span>Duplicate checks</span></div>
+ <div class="result-row"><b>05. Review</b><span>Risk assessment</span></div>
+ <p class="muted" style="font-size:12px;margin-top:20px">Always check your bank or authorized payment provider before releasing goods.</p>
+ </div></div>
+ <div id="analysisResult"></div>`;
+}
+function selectProof(input){
+ selectedFile=input.files[0]||null;
+ if(selectedFile)$("fileName").textContent=selectedFile.name;
+}
+async function sha256(file){
+ const bytes=await file.arrayBuffer();
+ const hash=await crypto.subtle.digest("SHA-256",bytes);
+ return [...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+async function analyzeProof(){
+ const expected=Number($("expectedAmount").value);
+ const upi=$("expectedUpi").value.trim().toLowerCase();
+ if(!expected||expected<=0){toast("Enter a valid expected amount.");return}
+ if(!upi){toast("Enter the expected UPI ID.");return}
+ if(!selectedFile){toast("Please upload a screenshot.");return}
+ if(selectedFile.size>8*1024*1024){toast("Image must be smaller than 8 MB.");return}
+ const btn=$("analyzeBtn");
+ btn.disabled=true;btn.textContent="Analyzing screenshot...";
+ const result=$("analysisResult");
+ result.innerHTML=`<div class="result"><b>Analyzing...</b><p class="muted" style="margin-top:8px">Extracting text and checking duplicate evidence.</p></div>`;
+ try{
+  const hash=await sha256(selectedFile);
+  const duplicate=transactions.some(t=>t.hash===hash);
+  let textResult="";
+  try{
+   const ocr=await Tesseract.recognize(selectedFile,"eng");
+   textResult=ocr.data.text||"";
+  }catch(e){textResult="OCR could not read this image."}
+  const normalized=textResult.replace(/,/g,"").replace(/\s+/g," ");
+  const amountMatches=[...normalized.matchAll(/(?:₹|rs\.?|inr)?\s*(\d+(?:\.\d{1,2})?)/gi)]
+    .map(m=>Number(m[1])).filter(n=>n>0&&n<10000000);
+  const extractedAmount=amountMatches.find(n=>Math.abs(n-expected)<0.005)??amountMatches.find(n=>n>=1);
+  const amountMismatch=extractedAmount!==undefined&&Math.abs(extractedAmount-expected)>0.005;
+  const upiFound=(textResult.match(/[A-Z0-9._-]+@[A-Z0-9.-]+/i)||[])[0]||"";
+  const upiMismatch=upiFound&&upiFound.toLowerCase()!==upi;
+  const failed=/failed|declined|cancelled|canceled/i.test(textResult);
+  const pending=/pending|processing/i.test(textResult);
+  const successWord=/success|successful|paid/i.test(textResult);
+  let risk=10;
+  const reasons=[];
+  if(duplicate){risk+=65;reasons.push("Exact screenshot has already been submitted.");}
+  if(amountMismatch){risk+=35;reasons.push("Extracted amount differs from expected amount.");}
+  if(upiMismatch){risk+=25;reasons.push("Displayed UPI ID differs from expected UPI ID.");}
+  if(failed){risk+=45;reasons.push("Screenshot contains a failed or declined indicator.");}
+  if(pending){risk+=20;reasons.push("Screenshot contains a pending or processing indicator.");}
+  if(!extractedAmount){risk+=15;reasons.push("Could not reliably extract a payment amount.");}
+  if(!successWord&&!failed&&!pending){reasons.push("No clear payment status was detected.");risk+=10;}
+  risk=Math.min(100,risk);
+  let status=duplicate||amountMismatch||upiMismatch||failed||risk>=60?"Suspicious":"Unverified";
+  const id="FS-"+Date.now().toString().slice(-9);
+  const record={
+   id,amount:expected,created:new Date().toISOString(),
+   date:new Date().toISOString(),risk,status,hash,
+   fileName:selectedFile.name,
+   upi:upiFound||"Not extracted",
+   extractedAmount:extractedAmount??null,
+   text:textResult.slice(0,4000),
+   reasons,
+   imageData:await imageDataURL(selectedFile)
+  };
+  transactions.push(record);
+  saveTransactions();
+  result.innerHTML=`<div class="result">
+   <h3>Analysis Result</h3>
+   <div style="display:flex;align-items:center;justify-content:space-between;margin:15px 0">
+   <b>Risk Score</b><strong style="font-size:30px;color:${risk>=60?"#C85D55":risk>=30?"#C58C35":"#478A5D"}">${risk}/100</strong></div>
+   <div class="result-row"><span>Reference</span><b>${id}</b></div>
+   <div class="result-row"><span>Expected Amount</span><b>₹${expected.toFixed(2)}</b></div>
+   <div class="result-row"><span>Extracted Amount</span><b>${extractedAmount===undefined?"Not detected":"₹"+extractedAmount.toFixed(2)}</b></div>
+   <div class="result-row"><span>Detected UPI ID</span><b>${escapeHTML(upiFound||"Not detected")}</b></div>
+   <div class="result-row"><span>Detected status text</span><b>${failed?"Failed":pending?"Pending":successWord?"Success text found":"Not detected"}</b></div>
+   <div class="result-row"><span>Risk assessment</span>${badge(status)}</div>
+   <h4 style="margin:18px 0 10px">Analysis findings</h4>
+   ${reasons.length?reasons.map(r=>`<p style="font-size:13px;margin:9px 0">⚠ ${escapeHTML(r)}</p>`).join(""):"<p>No listed warning indicators found. This is not payment confirmation.</p>"}
+   <p class="muted" style="font-size:11px;margin-top:16px">OCR can misread text. Visual analysis and trusted bank confirmation are still required. Screenshot text claiming success is not proof of receipt.</p>
+   <button class="action" onclick="navigate('transactions')">View Transactions</button>
+   </div>`;
+  selectedFile=null;
+  toast("Screenshot analysis completed.");
+ }catch(e){
+  result.innerHTML=`<div class="result">Analysis failed: ${escapeHTML(e.message)}</div>`;
+ }finally{
+  btn.disabled=false;btn.textContent="Analyze Payment Proof";
+ }
+}
+function imageDataURL(file){
+ return new Promise(resolve=>{
+  const reader=new FileReader();
+  reader.onload=()=>resolve(reader.result);
+  reader.onerror=()=>resolve("");
+  reader.readAsDataURL(file);
+ });
+}
+function transactionsPage(){
+ return `<div class="page-title"><div><h1>Transactions</h1><p>Review all submitted payment proofs.</p></div>
+ <button class="primary" onclick="navigate('verify')">+ New Verification</button></div>
+ <div class="card">
+ <div class="form-row" style="margin-bottom:18px">
+ <div class="field"><label>Search reference or filename</label><input id="searchTx" placeholder="Search..." oninput="filterTransactions()"></div>
+ <div class="field"><label>Filter by status</label><select id="filterTx" onchange="filterTransactions()"><option value="">All statuses</option><option>Confirmed</option><option>Suspicious</option><option>Unverified</option><option>Pending</option></select></div>
+ </div><div id="txTable">${transactionTable(transactions.slice().reverse())}</div></div>`;
+}
+function filterTransactions(){
+ const q=$("searchTx").value.toLowerCase();
+ const s=$("filterTx").value;
+ const items=transactions.slice().reverse().filter(t=>
+  (t.id.toLowerCase().includes(q)||t.fileName.toLowerCase().includes(q))&&(!s||t.status===s));
+ $("txTable").innerHTML=transactionTable(items);
+}
+function alertsPage(){
+ const flagged=transactions.filter(t=>t.status==="Suspicious"||t.status==="Unverified");
+ return `<div class="page-title"><div><h1>Fraud Alerts</h1><p>Review suspicious and unconfirmed payment submissions.</p></div></div>
+ <div class="card"><div class="section-title">Security Notifications (${flagged.length})</div>
+ ${flagged.length?flagged.slice().reverse().map(t=>`<div class="alert-item">
+ <h4>${t.status==="Suspicious"?"⚠ Suspicious proof detected":"◉ Payment remains unverified"}</h4>
+ <p>Reference: ${escapeHTML(t.id)} · ₹${t.amount.toFixed(2)} · Risk ${t.risk}/100</p>
+ <p style="margin-top:7px">${escapeHTML(t.reasons.join(" "))}</p>
+ <p style="margin-top:7px">${new Date(t.created).toLocaleString()}</p>
+ </div>`).join(""):'<div class="empty">No alerts yet.</div>'}</div>`;
+}
+function evidencePage(){
+ return `<div class="page-title"><div><h1>Evidence Vault</h1><p>Access submitted screenshots and their analysis records.</p></div></div>
+ <div class="card"><div class="section-title">Stored Evidence</div>
+ ${transactions.length?`<div class="table-wrap"><table><thead><tr><th>Reference</th><th>File</th><th>SHA-256</th><th>Action</th></tr></thead><tbody>
+ ${transactions.slice().reverse().map(t=>`<tr><td>${escapeHTML(t.id)}</td><td>${escapeHTML(t.fileName)}</td><td>${t.hash.slice(0,16)}...</td><td><button class="action" onclick="viewEvidence('${t.id}')">View</button></td></tr>`).join("")}
+ </tbody></table></div>`:'<div class="empty">No evidence stored yet.</div>'}</div><div id="evidenceDetail"></div>`;
+}
+function viewEvidence(id){
+ const t=transactions.find(x=>x.id===id);
+ if(!t)return;
+ $("evidenceDetail").innerHTML=`<div class="card" style="margin-top:18px">
+ <h3>${escapeHTML(t.id)}</h3>
+ <p class="muted" style="margin:10px 0">${escapeHTML(t.fileName)}</p>
+ ${t.imageData?`<img src="${t.imageData}" alt="Submitted evidence" style="max-width:100%;max-height:300px;border-radius:8px">`:""}
+ <div class="result-row"><span>SHA-256</span><b style="word-break:break-all">${t.hash}</b></div>
+ <div class="result-row"><span>Assessment</span>${badge(t.status)}</div>
+ <button class="action" onclick="downloadReport('${t.id}')">Download Report</button>
+ </div>`;
+}
+function analyticsPage(){
+ const confirmed=transactions.filter(t=>t.status==="Confirmed").length;
+ const suspicious=transactions.filter(t=>t.status==="Suspicious").length;
+ const unverified=transactions.filter(t=>t.status==="Unverified").length;
+ return `<div class="page-title"><div><h1>Analytics</h1><p>Insights into payment submissions and risk indicators.</p></div>
+ <button class="action" onclick="exportCSV()">Export CSV</button></div>
+ <div class="grid">
+ ${stat("Total Submissions",transactions.length,"▤","All submitted proofs")}
+ ${stat("Confirmed",confirmed,"✓","Trusted source only")}
+ ${stat("Suspicious",suspicious,"⚠","Flagged proofs")}
+ ${stat("Unverified",unverified,"◉","Awaiting confirmation")}
+ </div>
+ <div class="two"><div class="card"><div class="section-title">Submissions by Day</div><div class="chart-box"><canvas id="analyticsLine"></canvas></div></div>
+ <div class="card"><div class="section-title">Risk Distribution</div><div class="chart-box"><canvas id="analyticsRisk"></canvas></div></div></div>`;
+}
+function renderAnalyticsCharts(){
+ const days=lastSevenDays();
+ chartInstances.push(new Chart($("analyticsLine"),{type:"bar",data:{
+ labels:days.map(d=>d.slice(5)),
+ datasets:[{label:"Submissions",data:days.map(d=>transactions.filter(t=>t.date.slice(0,10)===d).length),backgroundColor:"#245542"}]},
+ options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}}));
+ const groups=["Low (0–29)","Medium (30–59)","High (60–100)"];
+ const values=[
+ transactions.filter(t=>t.risk<30).length,
+ transactions.filter(t=>t.risk>=30&&t.risk<60).length,
+ transactions.filter(t=>t.risk>=60).length];
+ chartInstances.push(new Chart($("analyticsRisk"),{type:"doughnut",data:{
+ labels:groups,datasets:[{data:values,backgroundColor:["#478A5D","#D6A34F","#C85D55"]}]},
+ options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom"}}}}));
+}
+function settingsPage(){
+ return `<div class="page-title"><div><h1>Settings</h1><p>Manage your merchant profile and preferences.</p></div></div>
+ <div class="card settings-card"><div class="section-title">Business Profile</div>
+ <div class="form-row">
+ <div class="field"><label>Business Name</label><input id="settingBusiness" value="${escapeHTML(merchant.business)}"></div>
+ <div class="field"><label>Registered Email</label><input value="${escapeHTML(merchant.email)}" disabled></div>
+ <div class="field"><label>Merchant UPI ID</label><input id="settingUpi" value="${escapeHTML(merchant.upi)}"></div>
+ </div><button class="primary" onclick="saveSettings()">Save Changes</button></div>
+ <div class="card settings-card"><div class="section-title">Data Management</div>
+ <p class="muted" style="font-size:13px;margin-bottom:15px">Export your transaction records or clear this browser's demo data.</p>
+ <button class="action" onclick="exportCSV()">Export Transaction CSV</button>
+ <button class="action" style="color:#B74D43;margin-left:8px" onclick="clearRecords()">Clear Demo Records</button></div>
+ <div class="card"><div class="section-title">Security Information</div>
+ <p class="muted" style="font-size:13px">This prototype stores demo account details in this browser. Do not use real customer or financial data. Production deployment requires server-side authentication, access controls and secure database storage.</p></div>`;
+}
+function saveSettings(){
+ const business=$("settingBusiness").value.trim();
+ const upi=$("settingUpi").value.trim().toLowerCase();
+ if(!business||!upi.includes("@")){toast("Enter valid business and UPI details.");return}
+ const users=read("fs_users");
+ const i=users.findIndex(u=>u.email===merchant.email);
+ if(i<0)return;
+ users[i].business=business;users[i].upi=upi;
+ write("fs_users",users);merchant=users[i];
+ $("userName").textContent=business;
+ $("avatar").textContent=business[0].toUpperCase();
+ toast("Profile updated.");
+}
+function clearRecords(){
+ if(!confirm("Delete all transaction records in this browser for this merchant?"))return;
+ transactions=[];saveTransactions();toast("Demo records cleared.");navigate("settings");
+}
+function downloadReport(id){
+ const t=transactions.find(x=>x.id===id);
+ if(!t)return;
+ const content=`FRAUD SHIELD - VERIFICATION REPORT
+Reference: ${t.id}
+File: ${t.fileName}
+Expected amount: INR ${t.amount}
+Extracted amount: ${t.extractedAmount??"Not detected"}
+UPI ID extracted: ${t.upi}
+Risk score: ${t.risk}/100
+Assessment: ${t.status}
+Date: ${t.created}
+SHA-256: ${t.hash}
+Findings:
+${t.reasons.join("\n")}
+NOTICE: Screenshot analysis is not proof of payment receipt.
+`;
+ downloadFile(content,t.id+".txt","text/plain");
+}
+function exportCSV(){
+ const rows=[["Reference","Expected Amount","Extracted Amount","UPI","Risk","Status","Date","File"]];
+ transactions.forEach(t=>rows.push([t.id,t.amount,t.extractedAmount??"",t.upi,t.risk,t.status,t.created,t.fileName]));
+ const csv=rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");
+ downloadFile(csv,"fraud-shield-transactions.csv","text/csv");
+}
+function downloadFile(data,name,type){
+ const url=URL.createObjectURL(new Blob([data],{type}));
+ const a=document.createElement("a");a.href=url;a.download=name;a.click();
+ URL.revokeObjectURL(url);
+}
+function escapeHTML(s){
+ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+// Restore session after refresh
+const savedEmail=localStorage.getItem("fs_session");
+if(savedEmail){
+ const user=read("fs_users").find(u=>u.email===savedEmail);
+ if(user){merchant=user;startApp()}
+}
+</script>
+</body>
+</html>
